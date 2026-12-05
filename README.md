@@ -38,6 +38,23 @@ isso ninguém acessa `/admin`. No SQL editor do Supabase:
 update users set is_admin = true where email = 'dono@exemplo.com';
 ```
 
+## Deploy
+
+Produção roda na VPS (Hostinger) pelo Dokploy, em https://pingodeluz.com.
+
+1. Push na `main` → `.github/workflows/deploy.yml` roda typecheck, lint e
+   testes, builda a imagem (`Dockerfile`) e publica em
+   `ghcr.io/possomato/pingodeluz:{latest,<sha>}`.
+2. O workflow chama o webhook do Dokploy, que puxa a imagem nova.
+
+O build nunca roda na VPS. Variáveis `NEXT_PUBLIC_*` entram no build (Variables
+do repositório no GitHub); segredos de servidor ficam só no ambiente da
+aplicação no Dokploy. O cron diário de `/api/cron/expire-orders` é um Schedule
+do Dokploy. Para voltar uma versão, troque a tag da imagem no Dokploy para um
+`<sha>` anterior.
+
+Detalhes: `docs/plans/2026-12-05-migracao-vercel-vps.md`.
+
 ## Estrutura
 
 ```
