@@ -55,6 +55,27 @@ do Dokploy. Para voltar uma versão, troque a tag da imagem no Dokploy para um
 
 Detalhes: `docs/plans/2026-12-05-migracao-vercel-vps.md`.
 
+### Homologação (teste.pingodeluz.com)
+
+Toda mudança passa por aqui antes da produção. Mesmo fluxo, outra branch:
+
+| | Produção | Homologação |
+|---|---|---|
+| Branch | `main` | `teste` |
+| Imagem | `:latest` | `:teste` |
+| App no Dokploy | `loja` | `loja-teste` |
+| Banco | Supabase `Possomato's Project` | Supabase `pingodeluz-teste` |
+| Mercado Pago | credenciais de produção | credenciais de teste |
+| Variáveis do build | Variables do repositório | environment `teste` do GitHub |
+
+- O banco de teste tem o mesmo schema (mesmas migrations) e uma cópia do
+  catálogo. Pedidos e clientes de lá não existem na produção, e vice-versa.
+  Migration nova: aplicar primeiro no banco de teste, depois na produção.
+- A homologação não é indexada (`robots.txt` bloqueia tudo fora de
+  `pingodeluz.com`).
+- O Schedule `expire-orders` da `loja-teste` também mantém o Supabase de teste
+  sem pausar.
+
 ## Estrutura
 
 ```
