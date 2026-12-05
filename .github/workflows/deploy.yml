@@ -1,17 +1,21 @@
-# Build da imagem de produção e deploy na VPS (Dokploy).
+# Build da imagem e deploy na VPS (Dokploy), em dois ambientes:
+#   main  → imagem :latest → pingodeluz.com        (variáveis do repositório)
+#   teste → imagem :teste  → teste.pingodeluz.com  (environment "teste" do GitHub)
 #
 # A VPS tem 1 vCPU, então o build acontece aqui e o Dokploy só puxa a imagem
-# pronta do GHCR. Configuração no GitHub (Settings → Secrets and variables → Actions):
+# pronta do GHCR. Configuração no GitHub (Settings → Secrets and variables → Actions;
+# o environment "teste" repete os mesmos nomes com os valores de homologação):
 #   Variables: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
 #              NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY, NEXT_PUBLIC_STORE_LEGAL_NAME,
-#              NEXT_PUBLIC_STORE_CNPJ, DOKPLOY_ENABLED ("true" quando a app existir no Dokploy)
+#              NEXT_PUBLIC_STORE_CNPJ, NEXT_PUBLIC_SITE_URL (padrão: produção),
+#              DOKPLOY_ENABLED ("true" quando a app existir no Dokploy)
 #   Secrets:   DOKPLOY_DEPLOY_WEBHOOK (Webhook URL da aplicação no Dokploy)
 # Ver docs/plans/2026-12-05-migracao-vercel-vps.md.
 name: deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, teste]
   workflow_dispatch:
 
 permissions:
@@ -19,12 +23,16 @@ permissions:
   packages: write
 
 concurrency:
-  group: deploy-producao
+  group: deploy-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   build-push-deploy:
     runs-on: ubuntu-latest
+    # Na branch teste, as variáveis e o webhook do environment "teste" substituem os de produção.
+    environment: ${{ github.ref_name == 'main' && 'producao' || 'teste' }}
+    env:
+      TAG: ${{ github.ref_name == 'main' && 'latest' || 'teste' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,14 +58,14 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/possomato/pingodeluz:latest
+            ghcr.io/possomato/pingodeluz:${{ env.TAG }}
             ghcr.io/possomato/pingodeluz:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
             NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-            NEXT_PUBLIC_SITE_URL=https://pingodeluz.com
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://pingodeluz.com' }}
             NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=${{ vars.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY }}
             NEXT_PUBLIC_STORE_LEGAL_NAME=${{ vars.NEXT_PUBLIC_STORE_LEGAL_NAME }}
             NEXT_PUBLIC_STORE_CNPJ=${{ vars.NEXT_PUBLIC_STORE_CNPJ }}
