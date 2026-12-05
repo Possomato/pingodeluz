@@ -4,8 +4,9 @@ import { createServiceClient } from '@/lib/supabase-server';
 
 /**
  * Cron diário: cancela pedidos pendentes antigos e devolve o cupom.
- * Agendado em vercel.json. A Vercel envia `Authorization: Bearer
- * $CRON_SECRET`; sem o segredo configurado a rota recusa tudo.
+ * Agendado como Schedule da aplicação no Dokploy (03:00, horário de Brasília),
+ * que envia `Authorization: Bearer $CRON_SECRET`; sem o segredo configurado a
+ * rota recusa tudo.
  */
 
 function isAuthorized(request: Request): boolean {

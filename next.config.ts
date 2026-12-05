@@ -13,6 +13,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Gera .next/standalone (server.js + só as dependências usadas), que é o
+  // que a imagem Docker da VPS roda. Ver Dockerfile.
+  output: "standalone",
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
