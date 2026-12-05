@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase-server';
+import { publicOrigin } from '@/lib/public-origin';
 
 /**
  * Retorno do OAuth. O perfil em `public.users` é criado por trigger no
  * banco, então aqui só resta trocar o código pela sessão.
  */
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  // Atrás do proxy, request.url é o endereço interno do container.
+  const origin = publicOrigin(request);
   const code = searchParams.get('code');
   // Login bem-sucedido termina na home, não no perfil.
   const next = searchParams.get('next') ?? '/';
