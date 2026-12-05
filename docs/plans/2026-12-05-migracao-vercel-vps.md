@@ -29,7 +29,7 @@
 |---|---|
 | Build + deploy a cada push na `main` | GitHub Actions builda → GHCR → webhook de deploy do Dokploy |
 | HTTPS | Traefik do Dokploy (Let's Encrypt), igual ao `painel.pingodeluz.com` |
-| Cron `0 6 * * *` UTC → `/api/cron/expire-orders` | *Schedule* do Dokploy, às 03:00 no horário de Brasília |
+| Cron `0 6 * * *` UTC → `/api/cron/expire-orders` | *Schedule* do Dokploy `expire-orders`, `0 6 * * *` UTC |
 | Variáveis de ambiente | Aba *Environment* da aplicação no Dokploy (runtime) + secrets do GitHub (build) |
 | Otimização de imagem (`next/image`) | `sharp` dentro da imagem (versão musl, já é dependência opcional do Next) |
 | Logs | Aba *Logs* do Dokploy / `sudo docker service logs` |
@@ -231,7 +231,7 @@ Dokploy → aplicação → *Schedules* → novo:
 | Campo | Valor |
 |---|---|
 | Nome | `expire-orders` |
-| Cron | `0 3 * * *` (03:00 em Brasília = 06:00 UTC, o mesmo horário de hoje) |
+| Cron | `0 6 * * *`, timezone UTC (= 03:00 em Brasília, o mesmo horário de antes) |
 | Shell | `sh` |
 | Comando | `wget -qO- --header="Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/expire-orders` |
 
@@ -283,6 +283,15 @@ Se algo quebrar depois de um deploy: Dokploy → trocar a imagem para `ghcr.io/p
 - **Backups:** os dados da loja estão no Supabase (considerar o plano Pro pelo backup diário). Do lado da VPS, a loja não tem volume: basta exportar as variáveis do Dokploy para um cofre de senhas. A pendência de backup para o R2 do `VPS.md` vale para os outros serviços.
 - **Capacidade:** a loja é o serviço com dinheiro passando. Se o n8n ou os outros sites começarem a usar swap de forma constante, é hora de subir para o KVM 2, não de cortar a memória da loja.
 - Se a memória do `sharp` crescer com o tempo, adicionar `MALLOC_ARENA_MAX=2` no Environment (no Alpine/musl é raro).
+
+## Supabase sem pausar (plano grátis)
+
+O plano grátis pausa o projeto depois de 7 dias sem atividade, e isso aconteceu em 2026-12-05. Decisão: continuar no Supabase grátis, sem migrar o banco para a VPS.
+
+- O Schedule `expire-orders` chama `expire_pending_orders` no banco todo dia, o que conta como atividade. **Depende de `CRON_SECRET` estar preenchido no Dokploy**: sem ele, a rota responde 401 antes de tocar o banco e o projeto volta a pausar.
+- Conferir de vez em quando o log do Schedule: precisa mostrar `{"expired":N}`, não `Unauthorized`.
+- O plano grátis não faz backup. Próximo passo: `pg_dump` diário agendado no Dokploy.
+- Quando a loja faturar, avaliar o Supabase Pro (US$ 25/mês: não pausa e faz backup diário).
 
 ## Fora de escopo
 
